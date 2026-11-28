@@ -242,6 +242,7 @@ describe("the Real-or-mock modal on every state the old banner had", () => {
     await userEvent.keyboard("p");
     expect(screen.queryByTestId("mode-modal")).toBeNull();
     unmount();
+    window.location.hash = "";
     await ready();
     expect(screen.queryByTestId("mode-modal")).toBeNull();
     expect(screen.queryByTestId("banner")).toBeNull();
