@@ -19,7 +19,7 @@ vi.mock("./components/DiagramTab", () => ({ default: () => null }));
 vi.mock("./components/ShelfLink", () => ({ default: () => null }));
 import App from "./App";
 
-afterEach(() => { cleanup(); calls.length = 0; window.history.replaceState(null, "", "/"); });
+afterEach(() => { cleanup(); try { sessionStorage.clear(); } catch { /* none */ } calls.length = 0; window.history.replaceState(null, "", "/"); });
 const NOTE = { name: "Opened from Customer Agent LAB" };
 
 describe("hand-off from Customer Agent LAB", () => {
@@ -41,15 +41,15 @@ describe("hand-off from Customer Agent LAB", () => {
     expect(verticalFor({ vertical: "constructor" })).toBeNull();
   });
 
-  it("UC31 in healthcare: banner then strip, header Back, the Texas deny and the health vertical are preselected", async () => {
+  it("UC31 in healthcare: the strip first in main, header Back, the Texas deny and the health vertical are preselected", async () => {
     window.history.replaceState(null, "", "/?from=customer-agent&uc=UC31&vertical=healthcare");
     render(<App />);
     const strip = screen.getByRole("note", NOTE);
     expect(strip.textContent).toContain("UC31");
-    expect(screen.getByTestId("banner").nextElementSibling).toBe(strip);
+    expect(screen.queryByTestId("banner")).toBeNull();
     expect(screen.getAllByRole("button", { name: /Back to Customer Agent LAB/ })).toHaveLength(2);
     expect(document.querySelector("header.shell-bar .shell-right button.return-link--header")).not.toBeNull(); // header Back in the shell bar TopMenu
-    expect(document.querySelector("main").firstElementChild).toBe(screen.getByTestId("banner")); // shell bar first, then main with the banner first
+    expect(document.querySelector("main").firstElementChild).toBe(strip); // shell bar first, then main with the strip first
     await waitFor(() => expect(screen.getByTestId("pg").textContent).toBe("texas-deny"));
     expect(calls).toContain("/api/scenarios?vertical=health");
   });

@@ -5,6 +5,7 @@ import TalkTrack from "./components/TalkTrack";
 import ShelfLink from "./components/ShelfLink";
 import VerifyMark from "./components/VerifyMark.jsx";
 import TopMenu from "./top-menu/TopMenu";
+import ModeModal from "./mode-modal/ModeModal.jsx";
 import ReturnLink from "./return-link/ReturnLink.jsx";
 import { readReturnContext } from "./return-link/returnTargets.js";
 import { scenarioFor, verticalFor } from "./handoffMap";
@@ -15,12 +16,14 @@ export const TABS = [
   { id: "diagram", label: "Diagram" },
   { id: "talk", label: "Talk track" },
 ];
-// The banner is never blank and never claims "not hosted" before it knows: until /api/info or /api/scenarios answers (or if both fail)
-// it says both, honestly.
+// The Real-or-mock modal's MOCK line is never blank and never claims "not hosted" before it knows: the modal waits until /api/info or
+// /api/scenarios has answered, and if both fail it says both, honestly. These are the old banner texts, word for word.
 const TAIL = "Nothing here calls a real gateway, identity provider or tenant.";
 export const BANNER_UNKNOWN = `SIMULATED / HOSTED SIMULATION: a mock agent gateway, a mock policy store and a mock third-party weather MCP server. ${TAIL}`;
 const BANNER_LOCAL = `SIMULATED: a mock agent gateway, a mock policy store and a mock third-party weather MCP server. ${TAIL}`;
 const BANNER_HOSTED = `HOSTED SIMULATION: a mock agent gateway, a mock policy store and a mock third-party weather MCP server. ${TAIL}`;
+// New wording: the old banner said SIMULATED in every mode. Real is reserved in this build (config.js), so a REAL badge must not read as a live gateway.
+export const REAL_LINE = `Real is reserved in this build: the live-gateway data path is not wired yet, so the gateway, policy store and weather server are still mocks. ${TAIL}`;
 
 const hashParts = () => {
   const h = window.location.hash.replace("#", "");
@@ -78,6 +81,8 @@ export default function App() {
 
   const hosted = story ? !!story.hosted : info ? !!info.hosted : null;
   const banner = story ? story.banner : hosted === true ? BANNER_HOSTED : hosted === false ? BANNER_LOCAL : BANNER_UNKNOWN;
+  // Held until something answered (or both calls failed), so the modal never flashes the "unknown" line first.
+  const settled = !!story || (info !== undefined && (info !== null || !!error));
   return (
     <div className={`app${presenter ? " app--presenter" : ""}`}>
       <header className="shell-bar">
@@ -110,7 +115,6 @@ export default function App() {
         </TopMenu>
       </header>
       <main className="page">
-        <p className="banner" role="status" data-testid="banner">{banner}</p>
         <ReturnLink app="mcp-gateway-lab" />
         {error && <p className="app-error" role="alert">Could not load the lab ({error}). Is the server running?</p>}
         <p className="sr-only" role="status" aria-live="polite">{resetMsg}</p>
@@ -130,6 +134,7 @@ export default function App() {
           )}
         </div>
       </main>
+      <ModeModal mode={info?.mode === "real" ? "real" : "mock"} lines={{ mock: banner, real: REAL_LINE }} suppress={!settled} storageKey="mgl-mode" />
     </div>
   );
 }
