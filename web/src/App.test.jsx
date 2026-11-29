@@ -1,7 +1,7 @@
 import { describe, expect, it, beforeEach, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import App, { BANNER_UNKNOWN, REAL_LINE } from "./App";
+import App, { REAL_LINE } from "./App";
 import { labelOffsets } from "./components/PatternDiagram";
 import { setJsonView } from "./components/JsonPane";
 
@@ -209,10 +209,12 @@ describe("talk track and presenter mode", () => {
     await userEvent.click(screen.getByRole("link", { name: "Talk track" }));
     expect(screen.getByTestId("talk-track")).toHaveTextContent("Everything is simulated.");
     await userEvent.click(screen.getByRole("link", { name: "Gateway scope" }));
+    // While the modal is open it owns the keyboard, so presenter keys are pressed after "Got it".
+    await userEvent.click(screen.getByTestId("mode-modal-ok"));
     await userEvent.keyboard("p");
     expect(await screen.findByTestId("presenter-say")).toHaveTextContent("The weather server is unmodified and policy-blind.");
     expect(screen.queryByTestId("banner")).toBeNull();
-    expect(screen.getByTestId("mode-modal")).toHaveTextContent(/SIMULATED/);
+    expect(screen.queryByTestId("mode-modal")).toBeNull(); // presenter mode does not bring the dismissed modal back
     expect(document.querySelector(".app--presenter")).not.toBeNull();
     await userEvent.keyboard("{Escape}");
     expect(document.querySelector(".app--presenter")).toBeNull();
@@ -256,7 +258,7 @@ describe("the Real-or-mock modal on every state the old banner had", () => {
     expect(modal).toHaveTextContent(/HOSTED SIMULATION: a mock agent gateway/);
     expect(modal).not.toHaveTextContent(/(^|\s)SIMULATED:/);
   });
-  it("while nothing has answered the modal waits; when both calls fail it says both", async () => {
+  it("while nothing has answered the modal waits; when /api/info fails it stays off (the mode is not known)", async () => {
     const never = () => new Promise(() => {});
     override.info = never; override.scenarios = never;
     const first = render(<App />);
@@ -267,9 +269,16 @@ describe("the Real-or-mock modal on every state the old banner had", () => {
     override.scenarios = async () => json404();
     function json404() { return { ok: false, status: 404, json: async () => ({}) }; }
     render(<App />);
-    const modal = await screen.findByTestId("mode-modal");
-    expect(modal).toHaveAttribute("data-mode", "mock");
-    expect(modal).toHaveTextContent(BANNER_UNKNOWN);
+    await screen.findByRole("alert");
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.queryByTestId("mode-modal")).toBeNull();
+  });
+  it("the scenarios answering is not enough: with /api/info still pending there is no modal, so a Real build never flashes MOCK", async () => {
+    override.info = () => new Promise(() => {});
+    render(<App />);
+    await screen.findByTestId("verdict");
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.queryByTestId("mode-modal")).toBeNull();
   });
   it("Real (reserved in this build): a REAL modal that says the gateway, policy store and weather server are still mocks", async () => {
     override.info = async () => ({ ok: true, status: 200, json: async () => ({ mode: "real", simulated: true, hosted: false, realAvailable: true }) });

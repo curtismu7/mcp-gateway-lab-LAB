@@ -16,14 +16,13 @@ export const TABS = [
   { id: "diagram", label: "Diagram" },
   { id: "talk", label: "Talk track" },
 ];
-// The Real-or-mock modal's MOCK line is never blank and never claims "not hosted" before it knows: the modal waits until /api/info or
-// /api/scenarios has answered, and if both fail it says both, honestly. These are the old banner texts, word for word.
+// The Real-or-mock modal's MOCK line says SIMULATED or HOSTED SIMULATION, never claims "not hosted" before it knows. The modal shows
+// nothing (mode null) until /api/info has answered, and stays off if that call fails, so it never states a mode the server has not confirmed.
 const TAIL = "Nothing here calls a real gateway, identity provider or tenant.";
-export const BANNER_UNKNOWN = `SIMULATED / HOSTED SIMULATION: a mock agent gateway, a mock policy store and a mock third-party weather MCP server. ${TAIL}`;
 const BANNER_LOCAL = `SIMULATED: a mock agent gateway, a mock policy store and a mock third-party weather MCP server. ${TAIL}`;
 const BANNER_HOSTED = `HOSTED SIMULATION: a mock agent gateway, a mock policy store and a mock third-party weather MCP server. ${TAIL}`;
-// New wording: the old banner said SIMULATED in every mode. Real is reserved in this build (config.js), so a REAL badge must not read as a live gateway.
-export const REAL_LINE = `Real is reserved in this build: the live-gateway data path is not wired yet, so the gateway, policy store and weather server are still mocks. ${TAIL}`;
+// New wording: the old banner said SIMULATED in every mode. Real is configured but reserved in this build (config.js: MODE defaults to Real once MGLAB_REAL_* is set, yet no live-gateway data path exists), so a REAL badge must not read as a live gateway.
+export const REAL_LINE = `Real is configured but reserved in this build: the live-gateway data path is not wired yet, so the gateway, policy store and weather server are still mocks. ${TAIL}`;
 
 const hashParts = () => {
   const h = window.location.hash.replace("#", "");
@@ -80,8 +79,8 @@ export default function App() {
   }, [info]);
 
   const hosted = story ? !!story.hosted : info ? !!info.hosted : null;
-  const banner = story ? story.banner : hosted === true ? BANNER_HOSTED : hosted === false ? BANNER_LOCAL : BANNER_UNKNOWN;
-  // Held until something answered (or both calls failed), so the modal never flashes the "unknown" line first.
+  const banner = story ? story.banner : hosted ? BANNER_HOSTED : BANNER_LOCAL;
+  // Held until something answered (or both calls failed). The mode itself comes from /api/info only: null (nothing shown) until it answers or if it fails.
   const settled = !!story || (info !== undefined && (info !== null || !!error));
   return (
     <div className={`app${presenter ? " app--presenter" : ""}`}>
@@ -134,7 +133,7 @@ export default function App() {
           )}
         </div>
       </main>
-      <ModeModal mode={info?.mode === "real" ? "real" : "mock"} lines={{ mock: banner, real: REAL_LINE }} suppress={!settled} storageKey="mgl-mode" />
+      <ModeModal mode={info ? (info.mode === "real" ? "real" : "mock") : null} lines={{ mock: banner, real: REAL_LINE }} suppress={!settled} storageKey="mgl-mode" />
     </div>
   );
 }
