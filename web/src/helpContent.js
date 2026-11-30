@@ -17,12 +17,12 @@ export const HELP_SECTIONS = [
     body: [
       "Three tabs in the header nav: Gateway scope (scenario walkthrough with a live policy editor and the tool-call panel showing the coordinate shape), Diagram (ReactFlow: movable boxes, Simulate, speed, Reset), and Talk track.",
       "The top menu carries the mode toggle, the vertical picker, Present (P) (Esc leaves), the Talk track entry that jumps to the Talk track tab, Help, the version and Reset. Reset restores your workspace's policy and runs to defaults (Texas).",
-      "Scenarios are picked from the walkthrough; the same run's hops appear expanded in the Diagram tab. The banner at the top states the simulation on every tab."
+      "Scenarios are picked from the walkthrough; the same run's hops appear expanded in the Diagram tab. The page opens on a MOCK or REAL modal that states the simulation; Got it closes it for the browser session."
     ]
   },
   {
     heading: "Mode honesty",
-    body: "Mock is the whole story in this build: fully offline, no tenant, no credentials. The banner reads SIMULATED or HOSTED SIMULATION accordingly and never claims a live gateway. The Real toggle follows the family rule-19 mechanics — unconfigured it is disabled with a how-to tooltip and the mode endpoint answers 409 — and even configured, this build wires no live data path."
+    body: "Mock is the whole story in this build: fully offline, no tenant, no credentials. The modal reads SIMULATED or HOSTED SIMULATION in Mock and never claims a live gateway. The Real toggle follows the family rule-19 mechanics — unconfigured it is disabled with a how-to tooltip and the mode endpoint answers 409 — and even configured, this build wires no live data path."
   },
   {
     heading: "What this lab is not",

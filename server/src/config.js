@@ -21,5 +21,5 @@ export function modeFrom(env = process.env) {
   return m;
 }
 
-// MGLAB_HOSTED=1 marks the SE build: the banner says HOSTED SIMULATION. It changes wording only, never behaviour.
+// MGLAB_HOSTED=1 marks the SE build: the Real-or-mock modal says HOSTED SIMULATION. It changes wording only, never behaviour.
 export const hostedFrom = (env = process.env) => env.MGLAB_HOSTED === '1';

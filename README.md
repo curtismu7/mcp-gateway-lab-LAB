@@ -15,7 +15,7 @@ Mock + Real (rule 19): Mock is fully offline (mock gateway, mock policy store, m
 
 Every host ends in `.example`, and the app makes no outbound network request (a netguard blocks them and tests prove it). It needs no tenant and no credentials. Denial reasons are shown raw, so a visitor sees exactly which policy line decided.
 
-**Status: built.** Tabs: Gateway scope (scenario walkthrough, live policy editor, tool-call panel with the coordinate shape), Diagram (ReactFlow from `/api/diagram`: movable boxes, Simulate, speed, Reset), Talk track. Presenter mode (`P`, `Esc` leaves) keeps the simulation banner.
+**Status: built.** Tabs: Gateway scope (scenario walkthrough, live policy editor, tool-call panel with the coordinate shape), Diagram (ReactFlow from `/api/diagram`: movable boxes, Simulate, speed, Reset), Talk track. Presenter mode is `P` (`Esc` leaves). The page opens on a MOCK modal (shared `mode-modal`; the hosted build's line says HOSTED SIMULATION) that "Got it" closes for the browser session.
 
 ## Run
 
