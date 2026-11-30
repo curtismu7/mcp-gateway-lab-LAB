@@ -43,6 +43,15 @@ test('the three older packs still render their own brand', () => {
   }
 });
 
+test('the page intro (the text shown above the tabs) names the customer: AirGuard Airlines by default, each older pack its own brand', () => {
+  assert.match(buildStory(DEFAULT_CAST).intro, /^The AirGuard Airlines agent calls an unmodified third-party weather MCP server/);
+  for (const [id, brand] of [['retail', 'Northwind Retail'], ['health', 'Contoso Health'], ['finance', 'Fabrikam Bank']]) {
+    const intro = buildStory(loadCast(null, id)).intro;
+    assert.match(intro, new RegExp(`^The ${brand} agent calls an unmodified`), id);
+    assert.doesNotMatch(intro, /AirGuard|\{\{/, id);
+  }
+});
+
 test('the check itself catches an undefined token and leaves it visible', () => {
   assert.deepEqual(unfilled('a {{castBrand}} {{nope}}', DEFAULT_CAST), ['nope']);
   assert.equal(fill('{{nope}}', DEFAULT_CAST), '{{nope}}');
