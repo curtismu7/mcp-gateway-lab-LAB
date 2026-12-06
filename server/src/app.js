@@ -9,6 +9,7 @@ import express from 'express';
 import { hostCheck, sameOriginWrites } from './safety.js';
 import { createHealth } from './health.js';
 import { mountShelfRoute } from './shelfLink.js';
+import { mountChat } from './chatRoutes.js';
 import { loadCast, verticalFrom, VERTICALS } from './cast.js';
 import { hostedFrom, modeFrom, realAvailableFrom } from './config.js';
 import { buildStory } from './story.js';
@@ -124,6 +125,10 @@ export function createApp({ health = createHealth(), configFile = CONFIG, hosted
   // Reset clears this workspace's policy (back to defaults) and runs. Leaving the page also restores defaults
   // (the AI-DEMO2 behaviour), so the next pass of the permit/deny scenarios starts from the documented policy.
   api.post('/reset', withWorkspace((ws, _req, res) => { workspaces.resetWorkspace(ws); res.json({ reset: 'ok', workspace: ws }); }));
+  // The chat (rule 31): the weather assistant, inside the api router before its 404 — same
+  // Host/origin guards and workspace middleware. Mock only (Real is reserved): the interpreter
+  // runs the same evaluateWeatherScope and normalizePolicy the cards and the editor run.
+  mountChat(api, { withWorkspace, workspaces, castFor, now: Date.now });
   mountShelfRoute(api); // GET /api/shelf for the header "Shelf" button: before the 404 below, outside the web-build check
   api.use((_req, res) => res.status(404).json({ error: 'not_found' }));
   app.use('/api', api);
