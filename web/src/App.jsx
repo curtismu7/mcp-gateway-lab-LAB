@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import PolicyGate from "./components/PolicyGate";
+import ChatPanel from "./chat-agent/ChatPanel";
 import DiagramTab from "./components/DiagramTab";
 import TalkTrack from "./components/TalkTrack";
 import ShelfLink from "./components/ShelfLink";
@@ -12,6 +13,7 @@ import ReturnLink from "./return-link/ReturnLink.jsx";
 import { readReturnContext } from "./return-link/returnTargets.js";
 import { scenarioFor, verticalFor } from "./handoffMap";
 import { getJson, resetWorkspace, setMode } from "./api";
+import { workspaceFetch } from "./workspace";
 
 export const TABS = [
   { id: "gate", label: "Gateway scope" },
@@ -32,6 +34,31 @@ const hashParts = () => {
   if (m) return { tab: "gate", scenario: m[1] };
   return { tab: TABS.some((t) => t.id === h) ? h : "gate", scenario: null };
 };
+
+// The chat panel's session, shared by the chat-agent kit (rule 31). The persona is the lab's
+// weather assistant (sweep §6 wave 4). Starters in the visitor's words; the note says what Mock
+// does here (Real is reserved in this lab — the key is inert).
+const CHAT_STARTERS = [
+  "Weather in Austin?",
+  "Weather in Miami?",
+  "Allow any state and retry Miami",
+  "What is the policy?",
+];
+const CHAT_NOTE = {
+  mock: "SIMULATED weather assistant. No model is called: it reads your message and runs the same gateway scope check the cards run — a denied call never reaches the third-party server — then quotes the decision. The reconfigure goes through the same policy editor.",
+  real: "SIMULATED assistant. Real is reserved in this lab (no data path), so the chat runs the same mock gateway whatever the toggle says.",
+};
+// The kit's onSend spreads its return into the agent message: adapt the API's { ok, body } to
+// { text, run, error } — an error status renders as a chat error line, never a thrown promise.
+async function chatSend(message) {
+  const r = await workspaceFetch("/api/chat", { method: "POST", body: JSON.stringify({ message }) });
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) return { error: true, text: body.message || body.error || `The chat failed (HTTP ${r.status}).` };
+  const run = body.run
+    ? { ...body.run, ok: body.run.decision === "forward" || body.run.decision === "reconfigured", headline: body.run.decision, detail: body.run.city ?? body.run.reason ?? null }
+    : null;
+  return { text: body.reply ?? "", run };
+}
 
 export default function App() {
   // Opened from Customer Agent LAB: preselect the matching scenario and vertical (handoffMap.js), once, on load.
@@ -129,6 +156,9 @@ export default function App() {
                   {story.talkTrack.filter((t) => (tab === "gate" ? ["say-first", "third-party", "scope", "deny", "reconfigure", "fail-narrow", "unverified"] : ["say-first"]).includes(t.id)).map((t) => <p key={t.id}><strong>{t.title}.</strong> {t.say}</p>)}
                 </aside>
               )}
+              {/* Rule 31: the chat is the lab's front door — the first thing in main, on every tab's
+                  page (the sweep's primary-driver rule; the scenario list stays below on the gate tab). */}
+              <ChatPanel mode="mock" starters={CHAT_STARTERS} note={CHAT_NOTE} onSend={chatSend} />
               {tab === "gate" && <PolicyGate key={vertical} story={story} resetSignal={resetSignal} requestedId={requested} onSelect={pickScenario} onRun={setLastRun} />}
               {tab === "diagram" && <DiagramTab vertical={vertical} resetSignal={resetSignal} run={lastRun} />}
               {tab === "talk" && <TalkTrack talk={story.talkTrack} />}

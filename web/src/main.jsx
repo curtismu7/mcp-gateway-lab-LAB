@@ -7,6 +7,7 @@ import "./standalone-ui.css";
 import "./top-menu/top-menu.css";
 import "./tokens.css";
 import "./components/JsonPane.css";
+import "./chat-agent/chat-agent.css";
 import "./app.css";
 
 createRoot(document.getElementById("root")).render(<App />);
