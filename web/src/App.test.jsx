@@ -227,6 +227,20 @@ describe("talk track and presenter mode", () => {
   });
 });
 
+describe("the chat lives on the agent tab", () => {
+  it("shows the chat on Gateway scope, and not on Diagram or Talk track (teaching tabs keep one primary action each)", async () => {
+    await ready();
+    expect(screen.getByTestId("chat-log")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("link", { name: "Diagram" }));
+    await screen.findByText("Agent gateway: scope check");
+    expect(screen.queryByTestId("chat-log")).toBeNull();
+    await userEvent.click(screen.getByRole("link", { name: "Talk track" }));
+    expect(screen.queryByTestId("chat-log")).toBeNull();
+    await userEvent.click(screen.getByRole("link", { name: "Gateway scope" }));
+    expect(await screen.findByTestId("chat-log")).toBeInTheDocument();
+  });
+});
+
 describe("diagram edge labels", () => {
   it("nudges the two labels of a back-and-forth pair in opposite directions and leaves the rest alone", () => {
     const steps = [{ from: "a", to: "b" }, { from: "b", to: "a" }, { from: "a", to: "c" }];

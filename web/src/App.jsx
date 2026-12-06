@@ -156,9 +156,10 @@ export default function App() {
                   {story.talkTrack.filter((t) => (tab === "gate" ? ["say-first", "third-party", "scope", "deny", "reconfigure", "fail-narrow", "unverified"] : ["say-first"]).includes(t.id)).map((t) => <p key={t.id}><strong>{t.title}.</strong> {t.say}</p>)}
                 </aside>
               )}
-              {/* Rule 31: the chat is the lab's front door — the first thing in main, on every tab's
-                  page (the sweep's primary-driver rule; the scenario list stays below on the gate tab). */}
-              <ChatPanel mode="mock" starters={CHAT_STARTERS} note={CHAT_NOTE} onSend={chatSend} />
+              {/* Rule 31: the chat is the lab's front door: the first thing on the agent (gate) tab, above
+                  the scenario list. The Diagram and Talk track tabs are teaching views and carry no chat
+                  (final UI standard: one primary action per view; teaching stays off the demo view). */}
+              {tab === "gate" && <ChatPanel mode="mock" starters={CHAT_STARTERS} note={CHAT_NOTE} onSend={chatSend} />}
               {tab === "gate" && <PolicyGate key={vertical} story={story} resetSignal={resetSignal} requestedId={requested} onSelect={pickScenario} onRun={setLastRun} />}
               {tab === "diagram" && <DiagramTab vertical={vertical} resetSignal={resetSignal} run={lastRun} />}
               {tab === "talk" && <TalkTrack talk={story.talkTrack} />}
