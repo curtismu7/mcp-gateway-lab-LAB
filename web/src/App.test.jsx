@@ -235,6 +235,7 @@ describe("the chat lives on the agent tab", () => {
     await screen.findByText("Agent gateway: scope check");
     expect(screen.queryByTestId("chat-log")).toBeNull();
     await userEvent.click(screen.getByRole("link", { name: "Talk track" }));
+    await screen.findByTestId("talk-track");
     expect(screen.queryByTestId("chat-log")).toBeNull();
     await userEvent.click(screen.getByRole("link", { name: "Gateway scope" }));
     expect(await screen.findByTestId("chat-log")).toBeInTheDocument();
