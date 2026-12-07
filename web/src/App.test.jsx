@@ -4,9 +4,10 @@ import userEvent from "@testing-library/user-event";
 import App, { REAL_LINE } from "./App";
 import { labelOffsets } from "./components/PatternDiagram";
 import { setJsonView } from "./components/JsonPane";
+import { AIRLINE, findRetiredNames } from "../../server/src/brand/airlineBrand.js";
 
 const STORY = {
-  title: "t", intro: "intro text", banner: "SIMULATED: mock gateway", tokenLabel: "MOCK gateway decisions", hosted: false, verticals: ["airlines", "retail", "health"],
+  title: `Weather MCP: the ${AIRLINE.name} agent gateway`, intro: `The ${AIRLINE.name} agent calls an unmodified third-party weather MCP server`, banner: "SIMULATED: mock gateway", tokenLabel: "MOCK gateway decisions", hosted: false, verticals: ["airlines", "retail", "health"],
   rule: { name: "Third-party weather scope (mock gateway policy)", appliesTo: "Agent gateway", note: "n", defaults: { showcase: true, allowedState: "texas", blockedCities: [], blockRadiusDeg: 0.2 } },
   tools: [
     { name: "get_current_conditions", tier: "weather", sampleLocation: "Austin", lesson: "l" },
@@ -24,7 +25,7 @@ const STORY = {
     { id: "say-first", title: "Say first", say: "Everything is simulated." },
     { id: "third-party", title: "The third-party tool", say: "The weather server is unmodified and policy-blind." },
   ],
-  cast: { castHost: "airguard", castBrand: "AirGuard Airlines" },
+  cast: { castHost: AIRLINE.host, castBrand: AIRLINE.name },
 };
 const DIAGRAM = {
   title: "Weather MCP", intro: "diagram intro",
@@ -75,7 +76,7 @@ beforeEach(() => { override = {}; mockFetch(); window.location.hash = ""; setJso
 // What the server's mock trace looks like (server/src/weatherGatewayTrace.js), enough for the panel to draw.
 const gwTrace = ({ b, decision, reason, weather, status }) => ({
   source: "mock",
-  request: { method: "POST", url: "https://gateway.airguard.example/weather", headers: { authorization: "Bearer <MOCK token>", "content-type": "application/json" }, body: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: b.tool, arguments: b.arguments } } },
+  request: { method: "POST", url: `https://gateway.${AIRLINE.host}.example/weather`, headers: { authorization: "Bearer <MOCK token>", "content-type": "application/json" }, body: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: b.tool, arguments: b.arguments } } },
   response: { status, headers: { "content-type": "application/json" }, body: { decision, reason, ...(weather ? { weather } : {}) } },
   decisions: [
     { id: "capability", label: "Weather capability enabled (showcase flag)", outcome: "pass", basis: "checked", evidence: "the showcase flag is on" },
@@ -88,6 +89,11 @@ const gwTrace = ({ b, decision, reason, weather, status }) => ({
 const ready = async () => { render(<App />); await screen.findByText("PERMIT: Austin under the Texas policy"); await screen.findByTestId("verdict"); };
 
 describe("shell", () => {
+  it("renders the default airline in the story intro", async () => {
+    await ready();
+    expect(document.querySelector(".page-head .intro")).toHaveTextContent(`The ${AIRLINE.name} agent`);
+    expect(findRetiredNames(document.body.innerHTML)).toEqual([]);
+  });
   it("shows the Shelf button when /api/shelf has a URL, and nothing when it does not", async () => {
     override.shelf = "https://shelf.example:8443";
     await ready();
