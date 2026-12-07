@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { rawHttp, withServer } from './helpers.js';
+import { AIRLINE, findRetiredNames } from '../src/brand/airlineBrand.js';
 
 test('GET /api/health answers demo-health/1, ready and offline', async () => {
   await withServer(async (url) => {
@@ -91,15 +92,15 @@ test('GET /api/scenarios returns the filled story; customer.config.json is read 
     assert.match(j.tokenLabel, /MOCK/);
     assert.ok(j.facts.some((f) => f.id === 'fail-narrow' && f.status === 'measured'));
     assert.ok(j.tools.length >= 2, 'the tool list ships with the story');
-    assert.match(j.rule.appliesTo, /airguard/, 'the default story is AirGuard Airlines');
-    assert.match(j.title, /AirGuard Airlines/);
+    assert.match(j.rule.appliesTo, new RegExp(AIRLINE.host), 'the default story is the airline');
+    assert.match(j.title, new RegExp(AIRLINE.name));
     assert.deepEqual(j.verticals, ['airlines', 'retail', 'health', 'finance']);
     j = await (await fetch(`${url}/api/scenarios?vertical=finance`)).json();
     assert.match(j.rule.appliesTo, /fabrikam/);
     j = await (await fetch(`${url}/api/scenarios?vertical=retail`)).json();
     assert.match(j.rule.appliesTo, /northwind/, 'a saved retail choice still works');
     j = await (await fetch(`${url}/api/scenarios?vertical=__proto__`)).json();
-    assert.match(j.rule.appliesTo, /airguard/, 'unknown vertical keeps the default');
+    assert.match(j.rule.appliesTo, new RegExp(AIRLINE.host), 'unknown vertical keeps the default');
     fs.writeFileSync(file, JSON.stringify({ cast: { host: 'customhost' } }));
     j = await (await fetch(`${url}/api/scenarios`)).json();
     assert.match(j.rule.appliesTo, /customhost/);
@@ -272,8 +273,9 @@ test('the default airline run (scenarios, diagram, a denied call and a forwarded
       await (await post({ tool: 'get_current_conditions', arguments: { city_name: 'Austin' } })).text(),
     ];
     const text = parts.join('\n');
-    assert.match(text, /AirGuard Airlines/);
-    assert.match(text, /gateway\.airguard\.example/);
+    assert.match(text, new RegExp(AIRLINE.name));
+    assert.match(text, new RegExp(`gateway\\.${AIRLINE.host.replace(/\./g, '\\.')}\\.example`));
+    assert.deepEqual(findRetiredNames(text), []);
     for (const w of ['Meridian Air', 'Skyline Air', 'Northwind', 'Contoso', 'Fabrikam', 'Tessera', 'orders-agent']) assert.ok(!text.includes(w), `retired name in the airline run: ${w}`);
   });
 });

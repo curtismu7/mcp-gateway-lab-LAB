@@ -1,4 +1,4 @@
 {
-  "_readme": "Copy to customer.config.json (git-ignored) to brand the lab. Only these four cast values are read; everything else is ignored. agentId, clientId and host are lowercase letters, digits and dashes; host becomes mcp.<host>.example. Overrides the chosen vertical's values.",
-  "cast": { "brand": "AirGuard Airlines", "agentId": "passenger-chat-agent", "clientId": "passenger-chat-agent", "host": "airguard" }
+  "_readme": "Copy to customer.config.json (git-ignored) to brand the lab. Only these four cast values are read; everything else is ignored. agentId, clientId and host are lowercase letters, digits and dashes; the mock gateway host is gateway.<host>.example. Overrides the chosen vertical's values; remove a saved brand override to restore the PingAir default.",
+  "cast": { "brand": "PingAir Airlines", "agentId": "passenger-chat-agent", "clientId": "passenger-chat-agent", "host": "pingair" }
 }

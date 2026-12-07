@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js src/brand/airlineBrand.test.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",

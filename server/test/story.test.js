@@ -5,6 +5,11 @@ import { rawStory, buildStory, renderTalkTrackMarkdown } from '../src/story.js';
 import { evaluateWeatherScope, normalizePolicy, STATES, geocodeCity } from '../src/gateway.js';
 import { scanHosts } from '../src/safety.js';
 import { rawDiagram, buildDiagram } from '../src/diagramData.js';
+import { AIRLINE, RETIRED_AIRLINE_NAMES, findRetiredNames } from '../src/brand/airlineBrand.js';
+
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const airline = new RegExp(AIRLINE.name);
+const airlineHost = new RegExp(`gateway\\.${AIRLINE.host.replace(/\./g, '\\.')}\\.example`);
 
 const all = () => JSON.stringify([rawStory(), rawDiagram()]);
 
@@ -16,21 +21,22 @@ test('every {{token}} in the story and diagram data is defined by every vertical
 // Brands and ids a lab run for the airline default must never show (earlier airline brands, and the other packs' brands).
 export const RETIRED = ['Meridian Air', 'Skyline Air', 'Northwind', 'Contoso', 'Fabrikam', 'Tessera Travel', 'Meridian Journeys', 'orders-agent', 'claims-agent', 'payments-agent'];
 
-test('the default vertical is airlines: AirGuard Airlines, host airguard, a fresh load and an unknown id both land on it', () => {
+test('the default vertical is airlines, with its shared brand and host; a fresh load and an unknown id both land on it', () => {
   assert.equal(DEFAULT_VERTICAL, 'airlines');
-  assert.equal(DEFAULT_CAST.castBrand, 'AirGuard Airlines');
-  assert.equal(DEFAULT_CAST.castHost, 'airguard');
+  assert.equal(DEFAULT_CAST.castBrand, AIRLINE.name);
+  assert.equal(DEFAULT_CAST.castHost, AIRLINE.host);
   assert.equal(verticalFrom(undefined), 'airlines');
   assert.equal(verticalFrom('airline-typo'), 'airlines');
   assert.equal(verticalFrom('__proto__'), 'airlines');
-  assert.equal(loadCast(null).castBrand, 'AirGuard Airlines');
+  assert.equal(loadCast(null).castBrand, AIRLINE.name);
 });
 
-test('the airline run (story, diagram, talk track) carries AirGuard Airlines and no retired or other-pack brand', () => {
+test('the airline run (story, diagram, talk track) carries the shared brand and no retired or other-pack brand', () => {
   const text = JSON.stringify([buildStory(DEFAULT_CAST), buildDiagram(DEFAULT_CAST, 'gateway-scope-flow'), renderTalkTrackMarkdown(DEFAULT_CAST)]);
-  assert.match(text, /AirGuard Airlines/);
-  assert.match(text, /gateway\.airguard\.example/);
-  assert.equal(buildStory(DEFAULT_CAST).title, 'Weather MCP: the AirGuard Airlines agent gateway scopes a third-party tool');
+  assert.match(text, airline);
+  assert.match(text, airlineHost);
+  assert.equal(buildStory(DEFAULT_CAST).title, `Weather MCP: the ${AIRLINE.name} agent gateway scopes a third-party tool`);
+  assert.deepEqual(findRetiredNames(text), []);
   for (const w of RETIRED) assert.ok(!text.toLowerCase().includes(w.toLowerCase()), `retired name in the airline run: ${w}`);
 });
 
@@ -39,16 +45,31 @@ test('the three older packs still render their own brand', () => {
     const s = buildStory(loadCast(null, id));
     assert.equal(s.cast.castBrand, brand);
     assert.match(s.title, new RegExp(brand));
-    assert.ok(!/AirGuard/.test(JSON.stringify(s)), `${id} must not show the airline`);
+    assert.ok(!airline.test(JSON.stringify(s)), `${id} must not show the airline`);
   }
 });
 
-test('the page intro (the text shown above the tabs) names the customer: AirGuard Airlines by default, each older pack its own brand', () => {
-  assert.match(buildStory(DEFAULT_CAST).intro, /^The AirGuard Airlines agent calls an unmodified third-party weather MCP server/);
+test('the page intro (the text shown above the tabs) names the airline by default, each older pack its own brand', () => {
+  assert.match(buildStory(DEFAULT_CAST).intro, new RegExp(`^The ${escapeRegExp(AIRLINE.name)} agent calls an unmodified third-party weather MCP server`));
   for (const [id, brand] of [['retail', 'Northwind Retail'], ['health', 'Contoso Health'], ['finance', 'Fabrikam Bank']]) {
     const intro = buildStory(loadCast(null, id)).intro;
     assert.match(intro, new RegExp(`^The ${brand} agent calls an unmodified`), id);
-    assert.doesNotMatch(intro, /AirGuard|\{\{/, id);
+    assert.doesNotMatch(intro, new RegExp(`${airline.source}|\\{\\{`), id);
+  }
+});
+
+test("a colleague's own old-brand override still wins", async () => {
+  const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const dir = mkdtempSync(join(tmpdir(), 'mgl-brand-'));
+  const file = join(dir, 'customer.config.json');
+  writeFileSync(file, JSON.stringify({ cast: { brand: RETIRED_AIRLINE_NAMES[0] } }));
+  try {
+    assert.equal(loadCast(file).castBrand, RETIRED_AIRLINE_NAMES[0]);
+    assert.equal(loadCast(null).castBrand, AIRLINE.name);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });
 
